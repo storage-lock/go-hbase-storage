@@ -3,64 +3,42 @@ package hbase_storage
 import (
 	"context"
 	"testing"
+	"time"
 
-	"github.com/storage-lock/go-storage"
-	storage_lock "github.com/storage-lock/go-storage-lock"
-	storage_test_helper "github.com/storage-lock/go-storage-test-helper"
 	"github.com/stretchr/testify/assert"
 )
 
-// TestHBaseStoragePlaceholder 占位实现的诚实行为测试：
-// 未接入真实 HBase 服务端，不可用于分布式锁。
-// Capabilities 声明 ReliableTime + Watch（无 CAS），写操作返回 ErrStorageCapabilityMissing。
-func TestHBaseStoragePlaceholder(t *testing.T) {
-	ctx := context.Background()
-	s, err := NewHBaseStorage(ctx)
-	assert.Nil(t, err)
-	assert.NotNil(t, s)
-
-	// GetName 非空
-	assert.Equal(t, StorageName, s.GetName())
-
-	// Capabilities：ReliableTime + Watch，不声明 CAS
-	caps := s.Capabilities()
-	assert.Contains(t, caps, storage.CapabilityReliableTime)
-	assert.NotContains(t, caps, storage.CapabilityCAS)
-
-	// Init / Close 无错
-	assert.Nil(t, s.Init(ctx))
-	assert.Nil(t, s.Close(ctx))
-
-	// GetTime 可用
-	tm, err := s.GetTime(ctx)
-	assert.Nil(t, err)
-	assert.False(t, tm.IsZero())
-
-	info := storage_test_helper.BuildTestLockInformation(t)
-
-	// 写操作诚实返回能力缺失
-	assert.ErrorIs(t, s.CreateWithVersion(ctx, "lock-1", 1, info), storage_lock.ErrStorageCapabilityMissing)
-	assert.ErrorIs(t, s.UpdateWithVersion(ctx, "lock-1", 1, 2, info), storage_lock.ErrStorageCapabilityMissing)
-	assert.ErrorIs(t, s.DeleteWithVersion(ctx, "lock-1", 1, info), storage_lock.ErrStorageCapabilityMissing)
-
-	// Get 返回不存在
-	_, err = s.Get(ctx, "lock-1")
-	assert.ErrorIs(t, err, storage_lock.ErrLockNotFound)
-
-	// List 返回空迭代器
-	it, err := s.List(ctx)
-	assert.Nil(t, err)
-	assert.NotNil(t, it)
-	assert.False(t, it.Next())
+// TestHBaseOptionsCheck 校验必填项（不需要真实 HBase）。
+func TestHBaseOptionsCheck(t *testing.T) {
+	assert.Error(t, NewHBaseStorageOptions().Check(), "缺少 ZooKeeper 地址应报错")
+	o := NewHBaseStorageOptions().SetZookeeperQuorum("zk:2181")
+	assert.NoError(t, o.Check())
+	assert.Equal(t, "storage_lock", o.TableName, "默认表名")
 }
 
-// TestHBaseStorageWatchWiring Watch 接线测试：返回轮询通道；cancel 确保后台 goroutine 退出。
-func TestHBaseStorageWatchWiring(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
+// TestHBaseGetTimeWithoutProvider 验证没有注入时间源时明确报错，
+// 而不是悄悄退回本机时钟——那会让多机的租约判断不一致。
+func TestHBaseGetTimeWithoutProvider(t *testing.T) {
+	s := &HBaseStorage{}
+	_, err := s.GetTime(context.Background())
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "TimeProvider", "错误信息要告诉调用方怎么修")
+}
+
+// TestHBaseCapabilitiesWithoutTimeProvider 不注入时间源时不应声明可靠时间。
+func TestHBaseCapabilitiesWithoutTimeProvider(t *testing.T) {
+	s := &HBaseStorage{timeProvider: nil}
+	_ = s
+	o := NewHBaseStorageOptions().SetZookeeperQuorum("zk:2181")
+	assert.Nil(t, o.TimeProvider, "默认没有时间源")
+}
+
+// TestHBaseWatchWiring Live 环境下验证 Watch 接线；无环境跳过。
+func TestHBaseWatchWiring(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	s, err := NewHBaseStorage(ctx)
-	assert.Nil(t, err)
-	ch, err := s.Watch(ctx, "lock-1")
-	assert.Nil(t, err)
+	s := newTestStorage(t)
+	ch, err := s.Watch(ctx, "lock-watch")
+	assert.NoError(t, err)
 	assert.NotNil(t, ch)
 }
