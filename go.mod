@@ -4,9 +4,8 @@ go 1.26.0
 
 require (
 	github.com/golang-infrastructure/go-iterator v0.0.0-20230524171120-56988a9b127c
-	github.com/storage-lock/go-storage v0.1.0
-	github.com/storage-lock/go-storage-lock v0.1.0
-	github.com/storage-lock/go-storage-test-helper v0.0.3
+	github.com/storage-lock/go-storage v0.1.1
+	github.com/storage-lock/go-storage-lock v0.3.2
 	github.com/stretchr/testify v1.12.1
 	github.com/tsuna/gohbase v0.0.0-20261204162838-e336ecea3157
 )
@@ -18,7 +17,6 @@ require (
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-zookeeper/zk v1.0.4 // indirect
 	github.com/golang-infrastructure/go-goroutine-id v0.0.0-20230917075314-f1af231c0b06 // indirect
-	github.com/golang-infrastructure/go-if-expression v0.0.3 // indirect
 	github.com/golang-infrastructure/go-pointer v0.0.5 // indirect
 	github.com/golang-infrastructure/go-reflect-utils v0.0.0-20221130143747-965ef2eb09c3 // indirect
 	github.com/golang/snappy v1.0.0 // indirect
