@@ -1,6 +1,20 @@
 # Changelog
 
 ## v0.2.0
+_发布日期：2026-12-30_
+
+### 新增
+
+- HBase 存储真实实现（CheckAndMutate CAS）
+
+### 变更
+
+- 依赖 go-storage v0.1.1 / go-storage-lock v0.3.2（抽象层契约收口）
+
+### 文档
+
+- 补 README（能力声明、构造函数与建锁前提）
+
 
 ### 新增：真实实现（此前是空壳占位）
 
@@ -26,7 +40,3 @@ _发布日期：2026-10-24_
 _发布日期：2026-10-12_
 
 - build: 依赖改为已发布版本，移除本地 replace
-
-## Unreleased
-
-- build: 升级依赖到 go-storage/go-storage-lock v0.1.0
