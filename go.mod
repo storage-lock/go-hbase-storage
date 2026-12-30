@@ -4,8 +4,8 @@ go 1.26.0
 
 require (
 	github.com/golang-infrastructure/go-iterator v0.0.0-20230524171120-56988a9b127c
-	github.com/storage-lock/go-storage v0.1.1
-	github.com/storage-lock/go-storage-lock v0.3.2
+	github.com/storage-lock/go-storage v0.2.0
+	github.com/storage-lock/go-storage-lock v0.3.8
 	github.com/stretchr/testify v1.12.1
 	github.com/tsuna/gohbase v0.0.0-20261204162838-e336ecea3157
 )
